@@ -11,14 +11,25 @@
 #include "examples/AlarmPanel.h"
 #include "unit-tests/StateMachineTests.h"
 #include "unit-tests/StateMachineHSMTests.h"
-#include "DelegateMQ.h"
-#include "extras/util/Fault.h"
-#include "extras/util/Timer.h"
+#include "delegate-mq/DelegateMQ.h"
+#include "delegate-mq/extras/util/Fault.h"
+#include "delegate-mq/extras/util/Timer.h"
 #include <iostream>
 #include <atomic>
 #include <future>
 #include <thread>
 #include <chrono>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#include <timeapi.h>    // timeBeginPeriod (winmm)
+#endif
 
 using namespace std;
 using namespace dmq;
@@ -27,12 +38,21 @@ std::atomic<bool> processTimerExit = false;
 
 void ProcessTimers()
 {
+#ifdef _WIN32
+    // Windows sleeps in ~15.6 ms ticks by default, longer than the 5 ms loop
+    // below and than CentrifugeTest's 10 ms poll timer, which then misses
+    // whole periods (DelegateMQ reports TimerError::FELL_BEHIND). Ask for 1 ms.
+    timeBeginPeriod(1);
+#endif
     while (!processTimerExit.load())
     {
         // Process all delegate-based timers
         dmq::util::Timer::ProcessTimers();
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
+#ifdef _WIN32
+    timeEndPeriod(1);
+#endif
 }
 
 int main()
