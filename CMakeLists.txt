@@ -9,7 +9,7 @@
 
 cmake_minimum_required(VERSION 3.16)
 
-project(StateMachine VERSION 1.2.0 LANGUAGES CXX)
+project(StateMachine VERSION 1.3.0 LANGUAGES CXX)
 
 # Set C++ standard
 set(CMAKE_CXX_STANDARD 17)
@@ -23,7 +23,7 @@ set(DMQ_SERIALIZE "DMQ_SERIALIZE_NONE")
 set(DMQ_TRANSPORT "DMQ_TRANSPORT_NONE")
 
 # DelegateMQ release to build against
-set(DMQ_GIT_TAG "v3.1.0" CACHE STRING "DelegateMQ release tag (or branch) to fetch")
+set(DMQ_GIT_TAG "v4.0.0" CACHE STRING "DelegateMQ release tag (or branch) to fetch")
 
 include(FetchContent)
 FetchContent_Declare(
@@ -60,6 +60,11 @@ target_include_directories(StateMachineApp PRIVATE
 
 # DelegateMQ's include directories, compile definitions and library
 target_link_libraries(StateMachineApp PRIVATE DelegateMQ::DelegateMQ)
+
+# timeBeginPeriod() in main.cpp: 1 ms sleep resolution for the timer loop
+if(WIN32)
+    target_link_libraries(StateMachineApp PRIVATE winmm)
+endif()
 
 # -----------------------------------------------------------------------------
 # PRECOMPILED HEADERS (PCH)

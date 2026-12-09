@@ -13,9 +13,11 @@ CentrifugeTest::CentrifugeTest() :
     SetThread(m_threadObj);
 
     // When the poll timer fires (via ProcessTimers on the caller's thread),
-    // dispatch Poll() asynchronously onto the SM thread.
+    // dispatch Poll() asynchronously onto the SM thread. A timer delegate keeps
+    // at most one Poll() queued: if the SM thread falls behind, extra ticks are
+    // dropped instead of piling up in its queue.
     m_pollTimerConn = m_pollTimer.OnExpired.Connect(
-        MakeDelegate(this, &CentrifugeTest::Poll, m_threadObj));
+        dmq::util::MakeTimerDelegate(this, &CentrifugeTest::Poll, m_threadObj));
 }
 
 CentrifugeTest::~CentrifugeTest()
